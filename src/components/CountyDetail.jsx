@@ -1,4 +1,4 @@
-import { latestYear, sourceById } from "../lib/metrics.js"
+import { latestYear, sourceById, taxTotal } from "../lib/metrics.js"
 import { money, moneyWords, perResident, residents } from "../lib/format.js"
 
 function Money({ amount, href, label }) {
@@ -67,7 +67,13 @@ export default function CountyDetail({ bundle, county }) {
       <section>
         <h3>Where the money went</h3>
         {county.spendingReported ? (
-          <Bars rows={year.spending} href={filing} sourceLabel={finance.title} />
+          <>
+            <p className="total-line">
+              Reported spending{" "}
+              <Money amount={year.spendingTotal} href={filing} label={finance.title} />
+            </p>
+            <Bars rows={year.spending} href={filing} sourceLabel={finance.title} />
+          </>
         ) : (
           <p className="quiet">Spending categories were not filled in for this county.</p>
         )}
@@ -81,6 +87,11 @@ export default function CountyDetail({ bundle, county }) {
               Reported revenue{" "}
               <Money amount={year.revenueTotal} href={filing} label={finance.title} />
             </p>
+            <p className="total-line">
+              Taxes{" "}
+              <Money amount={taxTotal(year)} href={filing} label={finance.title} />
+            </p>
+            <p className="quiet">Property taxes, sales taxes, and selective sales taxes.</p>
             <Bars rows={year.revenue} href={filing} sourceLabel={finance.title} />
           </>
         ) : (
@@ -157,7 +168,9 @@ export function Sources({ bundle, filingUrl }) {
 export function Statewide({ bundle }) {
   const portal = sourceById(bundle, "rlgf")
   const reported = bundle.counties.filter((county) => county.spendingReported)
+  const withRevenue = bundle.counties.filter((county) => county.revenueReported)
   const spending = reported.reduce((sum, county) => sum + latestYear(county).spendingTotal, 0)
+  const taxes = withRevenue.reduce((sum, county) => sum + taxTotal(latestYear(county)), 0)
   const population = reported.reduce((sum, county) => sum + (county.population || 0), 0)
   const missing = bundle.counties.length - reported.length
 
@@ -170,8 +183,12 @@ export function Statewide({ bundle }) {
         <Money amount={Math.round(spending / population)} href={portal.url} label={portal.title} />{" "}
         per resident in those counties.
       </p>
+      <p className="total-line">
+        Taxes collected{" "}
+        <Money amount={taxes} href={portal.url} label={portal.title} />
+      </p>
       <p className="quiet">
-        {missing} counties left spending blank in this file, so they are not included in that total. City governments and school districts are separate.
+        {`That tax total is property taxes, sales taxes, and selective sales taxes from ${withRevenue.length} counties that reported revenue. ${missing} counties left spending blank in this file, so they are not included in the spending total. City governments and school districts are separate.`}
       </p>
       <Sources bundle={bundle} />
     </article>

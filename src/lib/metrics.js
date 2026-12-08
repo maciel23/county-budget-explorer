@@ -1,5 +1,13 @@
+const TAX_KEYS = new Set(["property", "sales", "selective"])
+
 export function latestYear(county) {
   return county.years[county.years.length - 1]
+}
+
+export function taxTotal(year) {
+  return year.revenue
+    .filter((row) => TAX_KEYS.has(row.key))
+    .reduce((sum, row) => sum + row.amount, 0)
 }
 
 export function spendingPerResident(county) {
