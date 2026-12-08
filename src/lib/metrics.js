@@ -1,0 +1,27 @@
+export function latestYear(county) {
+  return county.years[county.years.length - 1]
+}
+
+export function spendingPerResident(county) {
+  const year = latestYear(county)
+  if (!county.spendingReported || !county.population) return null
+  return year.spendingTotal / county.population
+}
+
+export function sourceById(bundle, id) {
+  return bundle.sources.find((source) => source.id === id)
+}
+
+export function legendBreaks(values) {
+  const sorted = values.filter((value) => value != null).sort((a, b) => a - b)
+  if (!sorted.length) return []
+  return [0.2, 0.4, 0.6, 0.8].map((quantile) => sorted[Math.floor(quantile * (sorted.length - 1))])
+}
+
+export function ranked(counties, score, limit = 5) {
+  return counties
+    .map((county) => ({ county, score: score(county) }))
+    .filter((row) => row.score != null && row.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+}
