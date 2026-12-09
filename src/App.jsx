@@ -1,11 +1,24 @@
 import { useEffect, useMemo, useState } from "react"
 import CountyMap from "./components/CountyMap.jsx"
 import CountyDetail, { Statewide } from "./components/CountyDetail.jsx"
+import FilingView from "./components/FilingView.jsx"
 import Notable from "./components/Notable.jsx"
 import { legendBreaks, spendingPerResident } from "./lib/metrics.js"
 
 function readCounty() {
   return new URLSearchParams(window.location.search).get("county")
+}
+
+function readWorkbook() {
+  const params = new URLSearchParams(window.location.search)
+  const id = params.get("workbook")
+  if (!id) return null
+  const amount = params.get("amount")
+  return {
+    id,
+    amount: amount == null || amount === "" ? null : Number(amount),
+    focus: params.get("focus") || "",
+  }
 }
 
 export default function App() {
@@ -14,6 +27,7 @@ export default function App() {
   const [error, setError] = useState("")
   const [selectedId, setSelectedId] = useState(readCounty)
   const [query, setQuery] = useState("")
+  const workbook = useMemo(() => readWorkbook(), [])
 
   useEffect(() => {
     let cancelled = false
@@ -70,18 +84,27 @@ export default function App() {
 
   return (
     <>
-      <header className="site-header">
-        <p className="brand">Local government</p>
-        <h1>County Budget Explorer</h1>
-        <p className="dek">
-          See how Georgia county governments spend public money, in plain language. Start here, then open another state the same way.
-        </p>
-      </header>
+      {!workbook && (
+        <header className="site-header">
+          <p className="brand">Local government</p>
+          <h1>County Budget Explorer</h1>
+          <p className="dek">
+            See how Georgia county governments spend public money, in plain language. Start here, then open another state the same way.
+          </p>
+        </header>
+      )}
 
       <main>
         {error && <p className="error">{error}</p>}
         {!bundle && !error && <p className="quiet loading">Loading Georgia counties…</p>}
-        {bundle && geo && (
+        {bundle && workbook && (
+          <FilingView
+            county={bundle.counties.find((county) => county.id === workbook.id) ?? null}
+            amount={workbook.amount}
+            focus={workbook.focus}
+          />
+        )}
+        {bundle && geo && !workbook && (
           <>
             <div className="finder">
               <label htmlFor="county-search">Find a county</label>

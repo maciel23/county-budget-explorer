@@ -1,5 +1,6 @@
 import { latestYear, sourceById, taxTotal } from "../lib/metrics.js"
 import { money, moneyWords, perResident, residents } from "../lib/format.js"
+import { filingName, SECTION_FOCUS, workbookHref } from "../lib/workbook.js"
 
 function Money({ amount, href, label }) {
   return (
@@ -10,7 +11,7 @@ function Money({ amount, href, label }) {
   )
 }
 
-function Bars({ rows, href, sourceLabel }) {
+function Bars({ rows, hrefFor, sourceLabel }) {
   const max = Math.max(...rows.map((row) => row.amount), 1)
   const visible = rows.filter((row) => row.amount > 0)
   if (!visible.length) return <p className="quiet">No amounts were reported in this group.</p>
@@ -23,7 +24,7 @@ function Bars({ rows, href, sourceLabel }) {
           <li key={row.key}>
             <div className="bar-label">
               <span>{row.label}</span>
-              <Money amount={row.amount} href={href} label={sourceLabel} />
+              <Money amount={row.amount} href={hrefFor(row.amount, row.key)} label={sourceLabel} />
             </div>
             <div className="track" aria-hidden="true">
               <span style={{ width: `${(row.amount / max) * 100}%` }} />
@@ -38,7 +39,7 @@ function Bars({ rows, href, sourceLabel }) {
 export default function CountyDetail({ bundle, county }) {
   const finance = sourceById(bundle, "rlgf")
   const population = sourceById(bundle, "population")
-  const filing = county.filingUrl || finance.url
+  const sourceFor = (amount, key) => workbookHref(county, amount, SECTION_FOCUS[key]) || finance.url
   const year = latestYear(county)
   const each = perResident(year.spendingTotal, county.population)
 
@@ -61,7 +62,7 @@ export default function CountyDetail({ bundle, county }) {
       <p className="lead">{lead}</p>
       <p className="quiet">
         These figures are the county government’s report. They do not include city governments or public school districts.
-        Each amount opens the Excel workbook the county filed.
+        Each amount opens that county’s filed workbook in a new tab.
       </p>
 
       <section>
@@ -70,9 +71,9 @@ export default function CountyDetail({ bundle, county }) {
           <>
             <p className="total-line">
               Reported spending{" "}
-              <Money amount={year.spendingTotal} href={filing} label={finance.title} />
+              <Money amount={year.spendingTotal} href={sourceFor(year.spendingTotal)} label={finance.title} />
             </p>
-            <Bars rows={year.spending} href={filing} sourceLabel={finance.title} />
+            <Bars rows={year.spending} hrefFor={sourceFor} sourceLabel={finance.title} />
           </>
         ) : (
           <p className="quiet">Spending categories were not filled in for this county.</p>
@@ -85,14 +86,14 @@ export default function CountyDetail({ bundle, county }) {
           <>
             <p className="total-line">
               Reported revenue{" "}
-              <Money amount={year.revenueTotal} href={filing} label={finance.title} />
+              <Money amount={year.revenueTotal} href={sourceFor(year.revenueTotal)} label={finance.title} />
             </p>
             <p className="total-line">
               Taxes{" "}
-              <Money amount={taxTotal(year)} href={filing} label={finance.title} />
+              <Money amount={taxTotal(year)} href={sourceFor(taxTotal(year))} label={finance.title} />
             </p>
             <p className="quiet">Property taxes, sales taxes, and selective sales taxes.</p>
-            <Bars rows={year.revenue} href={filing} sourceLabel={finance.title} />
+            <Bars rows={year.revenue} hrefFor={sourceFor} sourceLabel={finance.title} />
           </>
         ) : (
           <p className="quiet">Revenue was not filled in for this county.</p>
@@ -118,7 +119,7 @@ export default function CountyDetail({ bundle, county }) {
                     }}
                   />
                 </span>
-                <Money amount={item.spendingTotal} href={filing} label={finance.title} />
+                <Money amount={item.spendingTotal} href={sourceFor(item.spendingTotal)} label={finance.title} />
               </li>
             ))}
           </ul>
@@ -128,7 +129,7 @@ export default function CountyDetail({ bundle, county }) {
       {year.debt > 0 && (
         <p className="debt">
           Debt still outstanding:{" "}
-          <Money amount={year.debt} href={filing} label={finance.title} />
+          <Money amount={year.debt} href={sourceFor(year.debt)} label={finance.title} />
         </p>
       )}
 
@@ -138,20 +139,25 @@ export default function CountyDetail({ bundle, county }) {
         <a href={population.url} target="_blank" rel="noreferrer">{population.publisher}</a>
       </p>
 
-      <Sources bundle={bundle} filingUrl={filing} />
+      <Sources bundle={bundle} filingUrl={county.filingUrl} countyId={county.id} />
     </article>
   )
 }
 
-export function Sources({ bundle, filingUrl }) {
+export function Sources({ bundle, filingUrl, countyId }) {
   return (
     <section className="sources">
       <h3>Official sources</h3>
       <ul>
         {bundle.sources.map((source) => {
-          const href = source.id === "rlgf" && filingUrl ? filingUrl : source.url
-          const note = source.id === "rlgf" && filingUrl && filingUrl.endsWith(".xls")
-            ? "The Excel workbook behind the amounts on this page."
+          const filed = source.id === "rlgf" && filingName(filingUrl)
+          const href = filed
+            ? `/?workbook=${countyId}`
+            : source.id === "rlgf" && filingUrl
+              ? filingUrl
+              : source.url
+          const note = filed
+            ? "The workbook behind the amounts on this page, opened in the browser."
             : source.note
           return (
             <li key={source.id}>

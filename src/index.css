@@ -231,6 +231,36 @@ h1 { font-size: clamp(40px, 6vw, 68px); max-width: 14ch; }
 .notable button { padding: 10px 0; }
 .notable strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.workbook { padding-top: 28px; }
+.workbook h1 { font-size: clamp(36px, 5vw, 56px); max-width: none; }
+.sheet-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.sheet-tabs button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sheet-tabs button[aria-selected="true"] { background: var(--pine); color: white; border-color: var(--pine); }
+.grid-wrap {
+  overflow: auto;
+  max-height: 72vh;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.grid { border-collapse: collapse; font-size: 14px; }
+.grid td {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 10px;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.grid td.match { background: #d7e5da; font-weight: 700; }
+
 .loading, .error { padding: 24px 0; }
 .error { color: #8a2b1f; }
 
