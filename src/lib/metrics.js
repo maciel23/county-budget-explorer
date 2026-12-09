@@ -10,6 +10,20 @@ export function taxTotal(year) {
     .reduce((sum, row) => sum + row.amount, 0)
 }
 
+export function spendingByCategory(counties) {
+  const reported = counties.filter((county) => county.spendingReported)
+  const template = reported[0] ? latestYear(reported[0]).spending : []
+  return template.map((row) => ({
+    key: row.key,
+    label: row.label,
+    plain: row.plain,
+    amount: reported.reduce((sum, county) => {
+      const match = latestYear(county).spending.find((item) => item.key === row.key)
+      return sum + (match ? match.amount : 0)
+    }, 0),
+  }))
+}
+
 export function spendingPerResident(county) {
   const year = latestYear(county)
   if (!county.spendingReported || !county.population) return null

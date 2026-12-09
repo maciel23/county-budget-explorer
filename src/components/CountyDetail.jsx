@@ -1,4 +1,4 @@
-import { latestYear, sourceById, taxTotal } from "../lib/metrics.js"
+import { latestYear, sourceById, spendingByCategory, taxTotal } from "../lib/metrics.js"
 import { money, moneyWords, perResident, residents } from "../lib/format.js"
 import { filingName, SECTION_FOCUS, workbookHref } from "../lib/workbook.js"
 
@@ -196,6 +196,18 @@ export function Statewide({ bundle }) {
       <p className="quiet">
         {`That tax total is property taxes, sales taxes, and selective sales taxes from ${withRevenue.length} counties that reported revenue. ${missing} counties left spending blank in this file, so they are not included in the spending total. City governments and school districts are separate.`}
       </p>
+      <section>
+        <h3>Where the money went</h3>
+        <p className="total-line">
+          Reported spending{" "}
+          <Money amount={spending} href={portal.url} label={portal.title} />
+        </p>
+        <Bars
+          rows={spendingByCategory(reported)}
+          hrefFor={() => portal.url}
+          sourceLabel={portal.title}
+        />
+      </section>
       <Sources bundle={bundle} />
     </article>
   )
