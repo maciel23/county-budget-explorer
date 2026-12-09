@@ -180,6 +180,11 @@ h1 { font-size: clamp(40px, 6vw, 68px); max-width: 14ch; }
 
 .total-line { margin: 0 0 8px; }
 
+.balance { margin: 12px 0 0; font-weight: 650; }
+.balance.surplus { color: var(--pine-deep); }
+.balance.deficit { color: #8a2b1f; }
+.balance .quiet { font-weight: 400; }
+
 .bars, .trend, .sources ul, .notable ol {
   list-style: none;
   margin: 0;

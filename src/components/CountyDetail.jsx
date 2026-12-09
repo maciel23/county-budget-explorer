@@ -1,4 +1,4 @@
-import { latestYear, sourceById, spendingByCategory, taxTotal } from "../lib/metrics.js"
+import { budgetGap, latestYear, sourceById, spendingByCategory, taxTotal } from "../lib/metrics.js"
 import { money, moneyWords, perResident, residents } from "../lib/format.js"
 import { filingName, SECTION_FOCUS, workbookHref } from "../lib/workbook.js"
 
@@ -42,6 +42,7 @@ export default function CountyDetail({ bundle, county }) {
   const sourceFor = (amount, key) => workbookHref(county, amount, SECTION_FOCUS[key]) || finance.url
   const year = latestYear(county)
   const each = perResident(year.spendingTotal, county.population)
+  const gap = budgetGap(county)
 
   let lead
   if (county.spendingReported) {
@@ -64,6 +65,28 @@ export default function CountyDetail({ bundle, county }) {
         These figures are the county government’s report. They do not include city governments or public school districts.
         Each amount opens that county’s filed workbook in a new tab.
       </p>
+
+      {gap != null && (
+        <p className={gap >= 0 ? "balance surplus" : "balance deficit"}>
+          {gap > 0 ? "Surplus" : gap < 0 ? "Deficit" : "Balanced"}
+          {gap !== 0 && (
+            <>
+              {" "}
+              <Money amount={Math.abs(gap)} href={sourceFor(null)} label={finance.title} />
+            </>
+          )}
+          <span className="quiet">
+            {gap > 0
+              ? " Reported revenue was higher than reported spending."
+              : gap < 0
+                ? " Reported spending was higher than reported revenue."
+                : " Reported revenue and reported spending match."}
+          </span>
+        </p>
+      )}
+      {gap == null && county.revenueReported && !county.spendingReported && (
+        <p className="quiet">Spending was left blank, so this file does not show a surplus or a deficit.</p>
+      )}
 
       <section>
         <h3>Where the money went</h3>
@@ -179,6 +202,9 @@ export function Statewide({ bundle }) {
   const taxes = withRevenue.reduce((sum, county) => sum + taxTotal(latestYear(county)), 0)
   const population = reported.reduce((sum, county) => sum + (county.population || 0), 0)
   const missing = bundle.counties.length - reported.length
+  const gaps = reported.map((county) => budgetGap(county)).filter((gap) => gap != null)
+  const surplusCount = gaps.filter((gap) => gap > 0).length
+  const deficitCount = gaps.filter((gap) => gap < 0).length
 
   return (
     <article className="detail" id="county-detail">
@@ -194,7 +220,7 @@ export function Statewide({ bundle }) {
         <Money amount={taxes} href={portal.url} label={portal.title} />
       </p>
       <p className="quiet">
-        {`That tax total is property taxes, sales taxes, and selective sales taxes from ${withRevenue.length} counties that reported revenue. ${missing} counties left spending blank in this file, so they are not included in the spending total. City governments and school districts are separate.`}
+        {`That tax total is property taxes, sales taxes, and selective sales taxes from ${withRevenue.length} counties that reported revenue. ${surplusCount} counties took in more than they spent, and ${deficitCount} spent more than they took in. ${missing} counties left spending blank in this file, so they are not included in the spending total. City governments and school districts are separate.`}
       </p>
       <section>
         <h3>Where the money went</h3>

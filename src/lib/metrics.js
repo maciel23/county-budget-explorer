@@ -24,6 +24,12 @@ export function spendingByCategory(counties) {
   }))
 }
 
+export function budgetGap(county) {
+  if (!county.spendingReported || !county.revenueReported) return null
+  const year = latestYear(county)
+  return year.revenueTotal - year.spendingTotal
+}
+
 export function spendingPerResident(county) {
   const year = latestYear(county)
   if (!county.spendingReported || !county.population) return null
